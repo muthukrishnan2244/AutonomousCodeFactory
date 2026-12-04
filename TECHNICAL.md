@@ -5,7 +5,7 @@ new feature to click. A task ships only if it passes three gates:
 
 | gate | where | rule |
 |---|---|---|
-| novelty | stage 3 | none of the new API exists in click at the pinned commit **or on upstream `main`**, and the idea is not a near-duplicate of another |
+| novelty | stage 3 | none of the new API exists in click at the pinned commit **or on upstream `main`** (a parameter counts as existing only on the same method, through base classes), and the idea is not a near-duplicate of another (word overlap ≥ 0.5, or the same name added to the same place) |
 | nop / oracle | stage 7 locally, stage 10 in Harbor | unchanged click scores **0.0**; click + reference solution scores **1.0** — in Harbor, 3 runs each |
 | mutation | stage 8 | the hidden tests catch **≥ 80 %** of deliberately broken versions of the reference solution |
 
@@ -24,7 +24,8 @@ into the build context. A task built today builds the same way later.
 
 ```
 pallets/click@8.5.1
-  1 analyzer     AST map of src/click (classes, methods, parameters) + the 2,434 tests that pass
+  1 analyzer     AST map of src/click (classes, methods, parameters) + the 2,434 tests that pass,
+                 intersected with the tests that pass inside the task image (2,410; see below)
   2 ideator      LLM: one idea per dimension of click (seeds/ideas.json), as structured JSON
   3 novelty      drop ideas whose API exists (pinned or upstream main) or that repeat another
   4 spec writer  LLM: instruction.md — API, numbered behaviors with exact error text, constraints
@@ -52,6 +53,11 @@ best verified tasks, ranked by mutation score and then by number of fail-to-pass
 | `nop` | a hidden test passes without the feature | 6 |
 
 The error text (failing test IDs and focused pytest output) is put into the retry prompt.
+
+If the last two attempts both broke existing click tests, the statement itself demands the
+breakage (in the first full run, two statements asked for a new key in `to_info_dict()`, whose
+output click's tests compare exactly). The spec writer then rewrites the statement once, given what
+broke, and stages 5–7 start over.
 
 ### Mutation operators (stage 8)
 
@@ -114,4 +120,7 @@ the host's Docker for Harbor.
   exact error text so that tests checking it are fair.
 - Equivalent mutants (changes that do not alter behavior) count as survivors, so 80 % is a
   conservative bar.
-- PASS_TO_PASS is the set of click tests that pass at the pinned commit on Linux / Python 3.12.
+- PASS_TO_PASS is the set of click tests that pass at the pinned commit both locally and inside the
+  task image. The image is built once per commit and click's suite is run in it
+  (`work/image_baseline.json`). This matters: 24 pager tests need `less`, which the slim image
+  lacks, and the first Harbor oracle run scored 0.0 until they were excluded.

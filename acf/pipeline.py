@@ -7,6 +7,7 @@ import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
+from . import image_baseline
 from .config import Settings
 from .repo import ensure_check_venv, ensure_click, worktree
 from .stages import analyzer, harbor_run, ideator, local_check, mutation, novelty, packager
@@ -37,12 +38,28 @@ def build_task(settings: Settings, idea: dict, analysis: dict, harbor: bool = Tr
     stage("4_spec", ok=True, words=len(instruction.split()))
     log("4 spec", f"{slug}: instruction.md, {len(instruction.split())} words")
 
-    # 5-7 with retries
+    # 5-7 with retries; if the solution keeps breaking click's own tests, the statement itself
+    # demands the breakage, so it is rewritten once and the loop starts over.
     test_file = test_gen.test_filename(slug)
+    attempts = []
+    for spec_round in range(2):
+        check, patch, tests, fault, error = _generate_and_check(
+            settings, slug, repo, instruction, test_file, analysis, attempts)
+        p2p_streak = sum(1 for a in attempts[-2:] if a.get("fault") == "p2p")
+        if check.ok or spec_round == 1 or p2p_streak < 2:
+            break
+        log("4 spec", f"{slug}: statement forces existing tests to break; rewriting it")
+        instruction = spec_writer.revise_spec(settings, instruction, error)
+        (wd / "instruction.md").write_text(instruction)
+        stage("4_spec_revised", ok=True, reason="solution kept breaking existing tests")
+    return _finish(settings, idea, analysis, harbor, wd, repo, status, stage, t0,
+                   instruction, test_file, patch, tests, check, attempts)
+
+
+def _generate_and_check(settings, slug, repo, instruction, test_file, analysis, attempts):
     patch, tests, error, fault = "", "", "", ""
     oracle_fails = 0
-    check = None
-    attempts = []
+    check = local_check.CheckResult(False, "patch", "not run")
     for attempt in range(settings.max_retries + 1):
         redo_solution = attempt == 0 or fault in SOLUTION_FAULTS and not (fault == "oracle" and oracle_fails >= 2)
         redo_tests = attempt == 0 or fault in TEST_FAULTS or (fault == "oracle" and oracle_fails >= 2)
@@ -53,7 +70,7 @@ def build_task(settings: Settings, idea: dict, analysis: dict, harbor: bool = Tr
             log("5 solution", f"{slug}: attempt {attempt + 1}, patch {len(patch.splitlines())} lines")
             if not patch.strip():
                 error, fault = "Your previous attempt changed nothing under src/click/.", "patch"
-                attempts.append({"attempt": attempt + 1, "fault": fault})
+                attempts.append({"attempt": len(attempts) + 1, "fault": fault})
                 continue
         if redo_tests or not tests:
             tests = test_gen.generate(settings, repo, slug, instruction, patch,
@@ -61,7 +78,7 @@ def build_task(settings: Settings, idea: dict, analysis: dict, harbor: bool = Tr
                                       error=error if fault in TEST_FAULTS | {"oracle"} else "")
             log("6 tests", f"{slug}: {tests.count('def test_')} test functions")
         check = local_check.check(settings, repo, patch, test_file, tests, analysis["passing_tests"])
-        attempts.append({"attempt": attempt + 1, "ok": check.ok, "fault": check.kind,
+        attempts.append({"attempt": len(attempts) + 1, "ok": check.ok, "fault": check.kind,
                          "error": check.error[:1500]})
         if check.ok:
             log("7 check", f"{slug}: nop 0.0 / oracle 1.0 locally, {len(check.fail_to_pass)} F2P tests")
@@ -69,6 +86,12 @@ def build_task(settings: Settings, idea: dict, analysis: dict, harbor: bool = Tr
         fault, error = check.kind, check.error
         oracle_fails = oracle_fails + 1 if fault == "oracle" else 0
         log("7 check", f"{slug}: FAIL ({fault}) attempt {attempt + 1}; retrying")
+    return check, patch, tests, fault, error
+
+
+def _finish(settings, idea, analysis, harbor, wd, repo, status, stage, t0,
+            instruction, test_file, patch, tests, check, attempts):
+    slug = idea["slug"]
     (wd / "solution.patch").write_text(patch)
     (wd / "test_file.py").write_text(tests)
     stage("5-7_generate_and_check", ok=bool(check and check.ok), attempts=attempts)
@@ -134,6 +157,10 @@ def run_pipeline(settings: Settings, n: int = 8, keep: int = 5, only: list[str] 
     ensure_click(settings)
     ensure_check_venv(settings)
     analysis = analyzer.analyze(settings)
+    # PASS_TO_PASS: tests that pass both locally and inside the task image.
+    in_image = set(image_baseline.image_passing_tests(settings))
+    analysis = dict(analysis, passing_tests=[t for t in analysis["passing_tests"] if t in in_image])
+    log("pipeline", f"{len(analysis['passing_tests'])} existing tests used as PASS_TO_PASS")
 
     dims = ideator.load_dimensions(settings)
     if only:

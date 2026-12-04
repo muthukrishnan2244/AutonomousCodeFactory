@@ -1,0 +1,66 @@
+{
+  "idea": {
+    "slug": "result-expect-diff",
+    "title": "Result.expect(): assert exit code and output with a readable diff",
+    "summary": "Adds a `Result.expect()` method to `click.testing.Result` that checks the exit code, stdout/combined output, and stderr of a `CliRunner.invoke` call in one step. On mismatch it raises an `AssertionError` whose message shows a unified diff of the output, or the captured output and exception for a wrong exit code, so a failing test explains itself without extra print statements.",
+    "new_api": [
+      {
+        "kind": "function",
+        "module": "testing",
+        "target": null,
+        "name": "Result.expect"
+      },
+      {
+        "kind": "param",
+        "module": "testing",
+        "target": "Result.expect",
+        "name": "exit_code"
+      },
+      {
+        "kind": "param",
+        "module": "testing",
+        "target": "Result.expect",
+        "name": "output"
+      },
+      {
+        "kind": "param",
+        "module": "testing",
+        "target": "Result.expect",
+        "name": "stdout"
+      },
+      {
+        "kind": "param",
+        "module": "testing",
+        "target": "Result.expect",
+        "name": "stderr"
+      }
+    ],
+    "behaviors": [
+      "Signature is `Result.expect(exit_code: int | None = 0, *, output: str | None = None, stdout: str | None = None, stderr: str | None = None) -> Result`. If every given check passes, it returns the same Result object (`result.expect() is result`), so calls can be chained, e.g. `runner.invoke(cli, []).expect(output=\"hi\\n\")`.",
+      "Checks run in this fixed order: exit_code, output, stdout, stderr. Only the first failing check raises. For example, if the exit code is 1 and the output is also wrong, the error is the exit-code error.",
+      "Exit-code mismatch: for a command that prints \"boom\\n\" and calls `ctx.exit(2)`, `result.expect(0)` raises `AssertionError` with the message exactly \"Expected exit code 0, got 2.\\n\\nOutput:\\nboom\\n\". The captured output is `result.output`, appended verbatim.",
+      "Unhandled exception: if `result.exception` is set and is not a `SystemExit` (e.g. the command raised `ValueError(\"bad\")`, exit_code 1, no output), `result.expect(0)` raises `AssertionError` with the message exactly \"Expected exit code 0, got 1.\\n\\nOutput:\\n\\n\\nException: ValueError: bad\". The exception is chained as `__cause__` of the AssertionError.",
+      "Passing `exit_code=None` skips the exit-code check: a command that exits 3 and prints \"x\\n\" passes `result.expect(None, output=\"x\\n\")` without raising.",
+      "Output mismatch: comparison is exact string equality against `result.output`. On failure the message is \"Output does not match expected:\\n\" followed by `\"\\n\".join(difflib.unified_diff(expected.splitlines(), actual.splitlines(), fromfile=\"expected\", tofile=\"actual\", lineterm=\"\"))`. For example, expected \"a\\nb\\n\" vs actual \"a\\nc\\n\" gives \"Output does not match expected:\\n--- expected\\n+++ actual\\n@@ -1,2 +1,2 @@\\n a\\n-b\\n+c\".",
+      "If the strings differ but the line diff is empty (e.g. expected \"hi\" vs actual \"hi\\n\"), the text after the header line is \"- 'hi'\\n+ 'hi\\\\n'\". These are the `repr()` of the expected and actual values, prefixed with \"- \" and \"+ \". So the full message is \"Output does not match expected:\\n- 'hi'\\n+ 'hi\\\\n'\".",
+      "`stdout=` and `stderr=` compare against `result.stdout` and `result.stderr` using the same diff format, with the headers \"Stdout does not match expected:\" and \"Stderr does not match expected:\". For example, a command that calls `click.echo(\"err\", err=True)` passes `result.expect(stderr=\"err\\n\")` and fails `result.expect(stderr=\"nope\\n\")` with a message starting \"Stderr does not match expected:\\n--- expected\\n+++ actual\"."
+    ],
+    "files": [
+      "src/click/testing.py"
+    ],
+    "difficulty": "easy",
+    "dimension": "testing_utilities"
+  },
+  "click": {
+    "tag": "8.5.1",
+    "commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+  },
+  "fail_to_pass": 29,
+  "pass_to_pass": 2410,
+  "mutation": {
+    "mutants_made": 45,
+    "mutants_run": 40,
+    "killed": 37,
+    "score": 0.925
+  }
+}

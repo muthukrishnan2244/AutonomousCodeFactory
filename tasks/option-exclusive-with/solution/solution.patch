@@ -1,0 +1,129 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..8855e80 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1076,6 +1076,60 @@ class Command:
+         self.no_args_is_help = no_args_is_help
+         self.hidden = hidden
+         self.deprecated = deprecated
++        self._check_exclusive_names()
++
++    def _check_exclusive_names(self) -> None:
++        """Raise :class:`TypeError` if an option declares itself exclusive
++        with a parameter name that does not exist on this command.
++        """
++        names = {param.name for param in self.params if param.name is not None}
++
++        for param in self.params:
++            for other in getattr(param, "exclusive_with", ()):
++                if other not in names:
++                    raise TypeError(
++                        f"Option {param.name!r} is declared exclusive with"
++                        f" unknown parameter {other!r}."
++                    )
++
++    def _check_exclusive_options(self, ctx: Context) -> None:
++        """Fail with a :class:`UsageError` if two mutually exclusive
++        parameters were both supplied on the command line or through the
++        environment. The first conflicting pair in declaration order is
++        reported.
++        """
++        sources = (ParameterSource.COMMANDLINE, ParameterSource.ENVIRONMENT)
++        supplied = [
++            param
++            for param in self.get_params(ctx)
++            if param.name is not None and ctx.get_parameter_source(param.name) in sources
++        ]
++
++        if len(supplied) < 2:
++            return
++
++        def hint(param: Parameter) -> str:
++            hint_list = [*param.opts, *param.secondary_opts] or [
++                param.human_readable_name
++            ]
++            return " / ".join(f"'{x}'" for x in hint_list)
++
++        for first in supplied:
++            first_excl = getattr(first, "exclusive_with", ())
++
++            for second in supplied:
++                if second is first:
++                    continue
++
++                if second.name in first_excl or first.name in getattr(
++                    second, "exclusive_with", ()
++                ):
++                    raise UsageError(
++                        _("{first} cannot be used together with {second}.").format(
++                            first=hint(first), second=hint(second)
++                        ),
++                        ctx=ctx,
++                    )
+ 
+     def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:
+         return {
+@@ -1384,6 +1438,9 @@ class Command:
+             if value is UNSET:
+                 ctx.params[name] = None
+ 
++        if not ctx.resilient_parsing:
++            self._check_exclusive_options(ctx)
++
+         if args and not ctx.allow_extra_args and not ctx.resilient_parsing:
+             ctx.fail(
+                 ngettext(
+@@ -2932,8 +2989,16 @@ class Option(Parameter):
+                                context.
+     :param help: the help string.
+     :param hidden: hide this option from help outputs.
++    :param exclusive_with: Names of other parameters on the same command
++        that must not be supplied together with this option. The relation
++        is symmetric and only needs to be declared on one side. Supplying
++        both from the command line or the environment raises a
++        :class:`UsageError`.
+     :param attrs: Other command arguments described in :class:`Parameter`.
+ 
++    .. versionchanged:: 8.5.0
++        Added the ``exclusive_with`` parameter.
++
+     .. versionchanged:: 8.4.0
+         Non-basic ``flag_value`` types (not ``str``, ``int``, ``float``, or
+         ``bool``) are passed through unchanged instead of being stringified.
+@@ -2999,6 +3064,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        exclusive_with: cabc.Iterable[str] = (),
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3053,6 +3119,9 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        #: Names of other parameters on the same command that must not be
++        #: supplied together with this option.
++        self.exclusive_with: tuple[str, ...] = tuple(exclusive_with)
+ 
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
+@@ -3199,6 +3268,9 @@ class Option(Parameter):
+ 
+     def to_info_dict(self) -> dict[str, t.Any]:
+         """
++        .. versionchanged:: 8.5.0
++            Includes ``exclusive_with`` as a list when it is not empty.
++
+         .. versionchanged:: 8.5.0
+             ``default`` and ``flag_value`` reflect the auto-derived values (``False``
+             for unset boolean-flag defaults, ``True`` for unset boolean-flag activation
+@@ -3217,6 +3289,8 @@ class Option(Parameter):
+             count=self.count,
+             hidden=self.hidden,
+         )
++        if self.exclusive_with:
++            info_dict["exclusive_with"] = list(self.exclusive_with)
+         return info_dict
+ 
+     def get_default(

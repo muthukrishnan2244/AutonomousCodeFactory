@@ -1,0 +1,40 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "acf/click-group-command-aliases"
+version = "1.0.0"
+description = "Adds an `aliases` parameter to `Command` (and so to `@group.command(...)` and `@click.command(...)`) that registers extra names. A Group resolves those names to the same command, shows them in help, and rejects any name that clashes. Users want short or legacy names (e.g. `rm` for `remove`) without registering duplicate commands that clutter help output and `list_commands`."
+authors = []
+keywords = ["click", "python", "cli", "feature", "command_routing"]
+
+[metadata]
+title = "Command aliases for Group subcommands"
+difficulty = "medium"
+category = "feature"
+repo = "pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+click_version = "8.5.1"
+dimension = "command_routing"
+fail_to_pass = 27
+pass_to_pass = 2410
+mutation_score = 0.95
+
+[verifier]
+timeout_sec = 900.0
+
+[verifier.env]
+
+[agent]
+timeout_sec = 3600.0
+
+[environment]
+build_timeout_sec = 900.0
+os = "linux"
+cpus = 1
+memory_mb = 2048
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

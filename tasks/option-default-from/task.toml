@@ -1,0 +1,40 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "acf/click-option-default-from"
+version = "1.0.0"
+description = "Adds a `default_from` argument to `Option`. When the option is not given on the command line, through an environment variable, or by `default_map`, it takes the final processed value of another named parameter in the same command (for example `--backup-dir` defaulting to whatever `--output-dir` resolved to). Today this needs a callback with hand-written ordering logic. The new argument makes the dependency declarative, orders evaluation correctly, and shows it in help output."
+authors = []
+keywords = ["click", "python", "cli", "feature", "context_defaults"]
+
+[metadata]
+title = "Option default_from: fall back to another parameter's value"
+difficulty = "medium"
+category = "feature"
+repo = "pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+click_version = "8.5.1"
+dimension = "context_defaults"
+fail_to_pass = 61
+pass_to_pass = 2410
+mutation_score = 0.975
+
+[verifier]
+timeout_sec = 900.0
+
+[verifier.env]
+
+[agent]
+timeout_sec = 3600.0
+
+[environment]
+build_timeout_sec = 900.0
+os = "linux"
+cpus = 1
+memory_mb = 2048
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

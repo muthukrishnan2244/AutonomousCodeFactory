@@ -63,6 +63,8 @@ def test_exists_in_checks_params_through_base_classes():
     assert exists_in(API, {"kind": "param", "module": "core", "target": "Option.__init__", "name": "required"})
     assert not exists_in(API, {"kind": "param", "module": "core", "target": "click.core.Option.__init__",
                                "name": "exclusive_with"})
+    # same name on a different (new) method is not the same API
+    assert not exists_in(API, {"kind": "param", "module": "core", "target": "Option.validate", "name": "required"})
     assert exists_in(API, {"kind": "class", "module": "types", "name": "Choice"})
     assert not exists_in(API, {"kind": "class", "module": "types", "name": "Duration"})
 

@@ -1,0 +1,23 @@
+FAIL_TO_PASS: 0/61 passed
+  not passed: tests/test_acf_option_default_from.py::test_basic_fallback_independent_of_declaration_order[args0-in.txt-False] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_basic_fallback_independent_of_declaration_order[args0-in.txt-True] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_basic_fallback_independent_of_declaration_order[args1-a.txt-False] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_basic_fallback_independent_of_declaration_order[args1-a.txt-True] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_basic_fallback_independent_of_declaration_order[args2-y-False] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_basic_fallback_independent_of_declaration_order[args2-y-True] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_basic_fallback_independent_of_declaration_order[args3-y-False] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_basic_fallback_independent_of_declaration_order[args3-y-True] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_chain_of_default_from[abc] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_chain_of_default_from[bca] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_chain_of_default_from[cab] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_chain_of_default_from[cba] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_cycle_detected_on_invoke[specs0-a -> b -> a] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_cycle_detected_on_invoke[specs1-b -> a -> b] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_cycle_detected_on_invoke[specs2-a -> b -> c -> a] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_cycle_detected_on_invoke[specs3-c -> a -> b -> c] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_default_and_default_from_mutually_exclusive[0] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_default_and_default_from_mutually_exclusive[False] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_default_and_default_from_mutually_exclusive[None] (failed)
+  not passed: tests/test_acf_option_default_from.py::test_default_and_default_from_mutually_exclusive[] (failed)
+PASS_TO_PASS: 2410/2410 passed
+reward: 0

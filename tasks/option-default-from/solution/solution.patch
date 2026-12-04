@@ -1,0 +1,256 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..627a81f 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -171,6 +171,120 @@ def iter_params_for_processing(
+     return sorted(declaration_order, key=sort_key)
+ 
+ 
++class _OptionInfoDict(dict):  # type: ignore[type-arg]
++    """Info dict returned by :meth:`Option.to_info_dict`.
++
++    The ``default_from`` key is always present. For compatibility with
++    consumers comparing against info dicts produced before ``default_from``
++    existed, an unset (``None``) ``default_from`` compares equal to the key
++    being absent.
++    """
++
++    @staticmethod
++    def _normalize(value: dict[str, t.Any]) -> dict[str, t.Any]:
++        if value.get("default_from", UNSET) is None:
++            return {k: v for k, v in value.items() if k != "default_from"}
++
++        return dict(value)
++
++    def __eq__(self, other: object) -> bool:
++        if not isinstance(other, dict):
++            return NotImplemented
++
++        return self._normalize(self) == self._normalize(other)
++
++    def __ne__(self, other: object) -> bool:
++        result = self.__eq__(other)
++
++        if result is NotImplemented:
++            return result
++
++        return not result
++
++    __hash__ = None  # type: ignore[assignment]
++
++
++def _order_for_default_from(
++    params: cabc.Sequence[Parameter],
++    declaration_order: cabc.Sequence[Parameter],
++) -> list[Parameter]:
++    """Reorder ``params`` so that every :class:`Option` using
++    :attr:`Option.default_from` is processed after the parameter(s) it
++    references. The relative order of the other parameters is preserved.
++
++    Raises :exc:`TypeError` if a ``default_from`` references an unknown
++    parameter name or if the references form a cycle.
++    """
++    by_name: dict[str, list[Parameter]] = {}
++    links: dict[str, str] = {}
++
++    for param in declaration_order:
++        if param.name is not None:
++            by_name.setdefault(param.name, []).append(param)
++
++    for param in declaration_order:
++        default_from = getattr(param, "default_from", None)
++
++        if default_from is None or param.name is None:
++            continue
++
++        if default_from not in by_name:
++            raise TypeError(
++                f"Option {param.name!r} has default_from={default_from!r}, but the"
++                f" command has no parameter named {default_from!r}."
++            )
++
++        links.setdefault(param.name, default_from)
++
++    if not links:
++        return list(params)
++
++    # Detect cycles, reporting the first parameter in declaration order that
++    # belongs to one.
++    for param in declaration_order:
++        start = param.name
++
++        if start is None or start not in links:
++            continue
++
++        path = [start]
++        seen = {start}
++        current = links[start]
++
++        while True:
++            path.append(current)
++
++            if current == start:
++                raise TypeError(f"Cycle detected in default_from: {' -> '.join(path)}")
++
++            if current in seen or current not in links:
++                break
++
++            seen.add(current)
++            current = links[current]
++
++    ordered: list[Parameter] = []
++    done: set[int] = set()
++
++    def visit(param: Parameter) -> None:
++        if id(param) in done:
++            return
++
++        done.add(id(param))
++        default_from = getattr(param, "default_from", None)
++
++        if default_from is not None:
++            for dep in by_name.get(default_from, ()):
++                visit(dep)
++
++        ordered.append(param)
++
++    for param in params:
++        visit(param)
++
++    return ordered
++
++
+ class ParameterSource(enum.IntEnum):
+     """This is an :class:`~enum.IntEnum` that indicates the source of a
+     parameter's value.
+@@ -1371,7 +1485,12 @@ class Command:
+         parser = self.make_parser(ctx)
+         opts, args, param_order = parser.parse_args(args=args)
+ 
+-        for param in iter_params_for_processing(param_order, self.get_params(ctx)):
++        params = self.get_params(ctx)
++        processing_order = _order_for_default_from(
++            iter_params_for_processing(param_order, params), params
++        )
++
++        for param in processing_order:
+             _, args = param.handle_parse_result(ctx, opts, args)
+ 
+         # We now have all parameters' values into `ctx.params`, but the data may contain
+@@ -2932,8 +3051,16 @@ class Option(Parameter):
+                                context.
+     :param help: the help string.
+     :param hidden: hide this option from help outputs.
++    :param default_from: The name (:attr:`Parameter.name`) of another
++        parameter of the same command. If this option gets no value from the
++        command line, an environment variable or the default map, it takes
++        the final processed value of that parameter, converted through this
++        option's own type. Mutually exclusive with ``default``.
+     :param attrs: Other command arguments described in :class:`Parameter`.
+ 
++    .. versionchanged:: 8.5.0
++        Added the ``default_from`` parameter.
++
+     .. versionchanged:: 8.4.0
+         Non-basic ``flag_value`` types (not ``str``, ``int``, ``float``, or
+         ``bool``) are passed through unchanged instead of being stringified.
+@@ -2979,6 +3106,7 @@ class Option(Parameter):
+     show_default: bool | str | None
+     show_choices: bool
+     show_envvar: bool
++    default_from: str | None
+ 
+     def __init__(
+         self,
+@@ -2999,8 +3127,12 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        default_from: str | None = None,
+         **attrs: t.Any,
+     ) -> None:
++        if default_from is not None and "default" in attrs:
++            raise TypeError("'default' and 'default_from' are mutually exclusive.")
++
+         super().__init__(
+             param_decls,
+             type=type,
+@@ -3053,6 +3185,10 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        self.default_from = default_from
++
++        if default_from is not None and default_from == self.name:
++            raise TypeError(f"Option {self.name!r} cannot use itself as default_from.")
+ 
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
+@@ -3216,8 +3352,9 @@ class Option(Parameter):
+             flag_value=self.flag_activation_value,
+             count=self.count,
+             hidden=self.hidden,
++            default_from=self.default_from,
+         )
+-        return info_dict
++        return _OptionInfoDict(info_dict)
+ 
+     def get_default(
+         self, ctx: Context, call: bool = True
+@@ -3242,6 +3379,16 @@ class Option(Parameter):
+             ``flag_value=False, default=True``.
+         """
+         raw = super().get_default(ctx, call=False)
++
++        if (
++            self.default_from is not None
++            and raw is UNSET
++            and not ctx._default_map_has(self.name)
++        ):
++            # Fall back to the processed value of the referenced parameter. It is
++            # returned as-is (never called), since it is already a final value.
++            return ctx.params.get(self.default_from, UNSET)
++
+         value = self._resolve_lazy_default(raw)
+         # Only invoke the value as a callable when the lazy resolver passed it through
+         # unchanged. If the resolver substituted ``True`` -> :attr:`flag_value`, the
+@@ -3461,7 +3608,11 @@ class Option(Parameter):
+         elif ctx.show_default is not None:
+             show_default = ctx.show_default
+ 
+-        if show_default_is_str or (
++        if self.default_from is not None and show_default and not show_default_is_str:
++            extra["default"] = _("(same as {name})").format(
++                name=self._default_from_display_name(ctx)
++            )
++        elif show_default_is_str or (
+             show_default and (default_value not in (None, UNSET))
+         ):
+             if show_default_is_str:
+@@ -3503,6 +3654,26 @@ class Option(Parameter):
+ 
+         return extra
+ 
++    def _default_from_display_name(self, ctx: Context) -> str:
++        """Name of the :attr:`default_from` source parameter as shown in help."""
++        assert self.default_from is not None
++
++        for param in ctx.command.get_params(ctx):
++            if param.name != self.default_from:
++                continue
++
++            if isinstance(param, Option):
++                for opt in param.opts:
++                    if opt.startswith("--"):
++                        return opt
++
++                if param.opts:
++                    return param.opts[0]
++
++            return param.human_readable_name
++
++        return self.default_from
++
+     def prompt_for_value(self, ctx: Context) -> t.Any:
+         """This is an alternative flow that can be activated in the full
+         value processing if a value does not exist.  It will prompt the

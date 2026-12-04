@@ -1,0 +1,42 @@
+{
+  "idea": {
+    "slug": "option-exclusive-with",
+    "title": "Mutually exclusive options via Option(exclusive_with=[...])",
+    "summary": "Adds an `exclusive_with` parameter to `click.Option` that takes the parameter names of other options on the same command which must not be supplied together with it. If a user supplies two such options on one invocation, Click raises a UsageError naming both options, so CLI authors no longer have to write this check in callbacks.",
+    "new_api": [
+      {
+        "kind": "param",
+        "module": "core",
+        "target": "Option.__init__",
+        "name": "exclusive_with"
+      }
+    ],
+    "behaviors": [
+      "`exclusive_with` accepts an iterable of parameter names (the Python identifiers, e.g. `\"yaml\"`, not `\"--yaml\"`) and is stored on the option as a tuple attribute `exclusive_with`. It defaults to `()`. `Option(['--json'], is_flag=True, exclusive_with=['yaml']).exclusive_with == ('yaml',)`, and `Option(['--x']).exclusive_with == ()`.",
+      "The relation is symmetric. It only has to be declared on one side. With `@click.option('--json', is_flag=True, exclusive_with=['yaml'])` and `@click.option('--yaml', is_flag=True)` on a command, invoking with `['--json', '--yaml']` or with `['--yaml', '--json']` fails with exit code 2. The output contains `Error: '--json' cannot be used together with '--yaml'.` In the message, the option declared first on the command comes first, regardless of the order on the command line.",
+      "Each option is named in the message using the same formatting as `Parameter.get_error_hint`: all of its opts, each quoted and joined with ` / `. For `@click.option('-j', '--json', is_flag=True, exclusive_with=['out'])` and `@click.option('-o', '--out')`, the args `['-j', '-o', 'f']` fail with `Error: '-j' / '--json' cannot be used together with '-o' / '--out'.`",
+      "An option counts as supplied only if its ParameterSource is COMMANDLINE or ENVIRONMENT. A value that comes from DEFAULT, DEFAULT_MAP, or PROMPT never triggers the conflict. Example: `--json` is exclusive with `--fmt`, and `--fmt` has `default='text'`. Invoking with `['--json']` succeeds, and the callback receives `json=True, fmt='text'`. Similarly, `--fmt` with `envvar='FMT'` and env `{'FMT': 'csv'}` combined with args `['--json']` fails with `Error: '--json' cannot be used together with '--fmt'.`",
+      "Explicitly passing the secondary flag of a boolean flag pair still counts as supplying the option. With `@click.option('--color/--no-color', exclusive_with=['plain'])` and `@click.option('--plain', is_flag=True)`, the args `['--no-color', '--plain']` fail with `Error: '--color' / '--no-color' cannot be used together with '--plain'.`",
+      "When three or more options are involved, the error is raised for the first conflicting pair. Pairs are ordered by the command's parameter declaration order: the first option, then its earliest-declared conflicting partner. With options `--a` (exclusive_with=['b', 'c']), `--b`, and `--c`, all flags, the args `['--c', '--b', '--a']` fail with `Error: '--a' cannot be used together with '--b'.` Supplying only one of them, or none, succeeds.",
+      "The check runs after all parameters have been processed, so it does not stop eager options. With an exclusive pair present, `['--json', '--yaml', '--help']` prints help and exits 0. Under `resilient_parsing=True`, no conflict error is raised; for example, `cmd.make_context('cmd', ['--json', '--yaml'], resilient_parsing=True)` succeeds.",
+      "Naming a parameter that does not exist on the command raises `TypeError` when the command is created. `click.Command('cmd', params=[click.Option(['--json'], is_flag=True, exclusive_with=['yml'])])` raises `TypeError` with the message `Option 'json' is declared exclusive with unknown parameter 'yml'.` `Option.to_info_dict()` includes the key `\"exclusive_with\"` holding a list, e.g. `['yaml']`."
+    ],
+    "files": [
+      "src/click/core.py"
+    ],
+    "difficulty": "medium",
+    "dimension": "cross_option_validation"
+  },
+  "click": {
+    "tag": "8.5.1",
+    "commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+  },
+  "fail_to_pass": 27,
+  "pass_to_pass": 2410,
+  "mutation": {
+    "mutants_made": 40,
+    "mutants_run": 40,
+    "killed": 39,
+    "score": 0.975
+  }
+}

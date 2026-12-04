@@ -1,0 +1,178 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..61f8c42 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -56,6 +56,7 @@ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
+ from .types import Choice as Choice
+ from .types import DateTime as DateTime
++from .types import Duration as Duration
+ from .types import File as File
+ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..c926d8d 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -4,11 +4,13 @@ import abc
+ import collections.abc as cabc
+ import enum
+ import os
++import re
+ import stat
+ import sys
+ import typing as t
+ import uuid
+ from datetime import datetime
++from datetime import timedelta
+ from gettext import gettext as _
+ from gettext import ngettext
+ 
+@@ -590,6 +592,147 @@ class DateTime(ParamType[datetime]):
+         return "DateTime"
+ 
+ 
++class DurationInfoDict(ParamTypeInfoDict):
++    min: timedelta | None
++    max: timedelta | None
++
++
++class Duration(ParamType[timedelta]):
++    """The Duration type converts compact, human-readable time spans such
++    as ``1h30m``, ``90s`` or ``2d`` into :class:`datetime.timedelta`
++    objects.
++
++    A value is one or more ``<number><unit>`` components written
++    together, in any order. The valid units are ``w`` (weeks), ``d``
++    (days), ``h`` (hours), ``m`` (minutes), ``s`` (seconds) and ``ms``
++    (milliseconds), case-insensitive. Numbers may be non-negative
++    integers or decimals. A bare number without a unit is interpreted as
++    seconds. Each unit may be given at most once.
++
++    :param min: The minimum allowed duration, inclusive.
++    :param max: The maximum allowed duration, inclusive.
++
++    .. versionadded:: 8.5
++    """
++
++    name = "duration"
++
++    _units: t.ClassVar[dict[str, str]] = {
++        "w": "weeks",
++        "d": "days",
++        "h": "hours",
++        "m": "minutes",
++        "s": "seconds",
++        "ms": "milliseconds",
++    }
++    _number_re: t.ClassVar[re.Pattern[str]] = re.compile(
++        r"[0-9]+(?:\.[0-9]+)?", re.ASCII
++    )
++    _full_re: t.ClassVar[re.Pattern[str]] = re.compile(
++        r"(?:[0-9]+(?:\.[0-9]+)?[A-Za-z]+)+", re.ASCII
++    )
++    _component_re: t.ClassVar[re.Pattern[str]] = re.compile(
++        r"([0-9]+(?:\.[0-9]+)?)([A-Za-z]+)", re.ASCII
++    )
++
++    def __init__(
++        self, min: timedelta | None = None, max: timedelta | None = None
++    ) -> None:
++        self.min = min
++        self.max = max
++
++    def to_info_dict(self) -> DurationInfoDict:
++        info_dict = super().to_info_dict()
++        return {**info_dict, "min": self.min, "max": self.max}
++
++    def get_metavar(self, param: Parameter, ctx: Context) -> str:
++        return "DURATION"
++
++    def _parse(
++        self, value: str, param: Parameter | None, ctx: Context | None
++    ) -> timedelta:
++        invalid = _("{value!r} is not a valid duration.").format(value=value)
++        text = value.strip()
++
++        if self._number_re.fullmatch(text):
++            try:
++                return timedelta(seconds=float(text))
++            except OverflowError:
++                self.fail(invalid, param, ctx)
++
++        if not self._full_re.fullmatch(text):
++            self.fail(invalid, param, ctx)
++
++        kwargs: dict[str, float] = {}
++
++        for match in self._component_re.finditer(text):
++            number, unit = match.groups()
++            key = unit.lower()
++
++            if key not in self._units:
++                self.fail(
++                    _(
++                        "{value!r} is not a valid duration: unknown unit {unit!r}."
++                        " Valid units: {units}."
++                    ).format(value=value, unit=unit, units=", ".join(self._units)),
++                    param,
++                    ctx,
++                )
++
++            name = self._units[key]
++
++            if name in kwargs:
++                self.fail(
++                    _(
++                        "{value!r} is not a valid duration: unit {unit!r} given"
++                        " more than once."
++                    ).format(value=value, unit=key),
++                    param,
++                    ctx,
++                )
++
++            kwargs[name] = float(number)
++
++        try:
++            return timedelta(**kwargs)
++        except OverflowError:
++            self.fail(invalid, param, ctx)
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> timedelta:
++        if isinstance(value, timedelta):
++            return value
++
++        if not isinstance(value, str):
++            value = str(value)
++
++        rv = self._parse(value, param, ctx)
++
++        if self.min is not None and rv < self.min:
++            self.fail(
++                _("{value!r} is less than the minimum duration {min}.").format(
++                    value=value, min=self.min
++                ),
++                param,
++                ctx,
++            )
++
++        if self.max is not None and rv > self.max:
++            self.fail(
++                _("{value!r} is greater than the maximum duration {max}.").format(
++                    value=value, max=self.max
++                ),
++                param,
++                ctx,
++            )
++
++        return rv
++
++    def __repr__(self) -> str:
++        return "DURATION"
++
++
+ class _NumberParamTypeBase(
+     ParamType[_ValueT_co], t.Generic[_ValueT_contra, _ValueT_co]
+ ):

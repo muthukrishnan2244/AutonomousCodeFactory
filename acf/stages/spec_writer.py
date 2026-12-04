@@ -39,3 +39,22 @@ def write_spec(settings: Settings, idea: dict) -> str:
     if not md.startswith("#"):
         md = f"# {idea['title']}\n\n{md}"
     return md + "\n"
+
+
+REVISE = """The task statement below cannot be implemented without breaking click's existing tests.
+
+## Statement
+{instruction}
+
+## What broke
+{error}
+
+Rewrite the statement so the feature keeps every existing test passing: drop or change only the
+requirement that forces the breakage, keep everything else, and keep the same section layout.
+Return only the Markdown, in a ```markdown block."""
+
+
+def revise_spec(settings: Settings, instruction: str, error: str) -> str:
+    text = complete(settings, "spec_revise", REVISE.format(instruction=instruction, error=error[:5000]), SYSTEM)
+    md = extract_block(text, "markdown").strip()
+    return md + "\n"

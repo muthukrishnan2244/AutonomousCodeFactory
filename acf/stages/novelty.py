@@ -74,12 +74,20 @@ def exists_in(api: dict, item: dict) -> bool:
         if not parts:
             return False
         if parts[0][:1].isupper():
+            method = parts[1] if len(parts) > 1 else None
             for info in _class_chain(api, module, parts[0]):
-                if any(name in ps for ps in info["methods"].values()):
-                    return True
+                for meth, ps in info["methods"].items():
+                    if (method is None or meth == method) and name in ps:
+                        return True
             return False
         return any(name in m.get("functions", {}).get(parts[0], []) for m in api.values())
     return False
+
+
+def _api_key(item: dict) -> tuple:
+    """A new name is the same API only if it is added to the same place."""
+    target = (item.get("target") or "").replace("click.", "").split(".")[-2:] if item.get("kind") == "param" else []
+    return (item.get("kind"), ".".join(target), item.get("name"))
 
 
 def gate(settings: Settings, analysis: dict, ideas: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -106,11 +114,11 @@ def gate(settings: Settings, analysis: dict, ideas: list[dict]) -> tuple[list[di
                     break
         if not reason:
             mine = _tokens(idea)
-            names = {i.get("name") for i in idea["new_api"]}
+            names = {_api_key(i) for i in idea["new_api"]}
             for other in kept:
                 if jaccard(mine, _tokens(other)) >= 0.5:
                     reason = f"near-duplicate of {other['slug']}"
-                elif names & {i.get("name") for i in other["new_api"]}:
+                elif names & {_api_key(i) for i in other["new_api"]}:
                     reason = f"adds the same API as {other['slug']}"
                 if reason:
                     break

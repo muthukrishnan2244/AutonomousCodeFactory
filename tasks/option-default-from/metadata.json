@@ -1,0 +1,42 @@
+{
+  "idea": {
+    "slug": "option-default-from",
+    "title": "Option default_from: fall back to another parameter's value",
+    "summary": "Adds a `default_from` argument to `Option`. When the option is not given on the command line, through an environment variable, or by `default_map`, it takes the final processed value of another named parameter in the same command (for example `--backup-dir` defaulting to whatever `--output-dir` resolved to). Today this needs a callback with hand-written ordering logic. The new argument makes the dependency declarative, orders evaluation correctly, and shows it in help output.",
+    "new_api": [
+      {
+        "kind": "param",
+        "module": "core",
+        "target": "Option.__init__",
+        "name": "default_from"
+      }
+    ],
+    "behaviors": [
+      "Basic fallback: with `@click.option('--src', default='a.txt')` and `@click.option('--dst', default_from='src')`, invoking with `--src in.txt` gives `dst == 'in.txt'`. Invoking with no options gives `dst == 'a.txt'`. Invoking with `--src x --dst y` gives `dst == 'y'`. When the fallback is used, `ctx.get_parameter_source('dst')` is `ParameterSource.DEFAULT`; when `--dst` is passed, it is `ParameterSource.COMMANDLINE`.",
+      "Precedence: an explicit command-line value, an environment variable (`envvar='DST'`), or a `default_map` entry (`default_map={'dst': 'm'}`) all take priority over `default_from`. With `default_map={'dst': 'm'}` and `--src x`, the result is `dst == 'm'` and the source is `ParameterSource.DEFAULT_MAP`.",
+      "Ordering does not depend on declaration order: if `--dst` (with `default_from='src'`) is declared before `--src`, `--src` is still resolved first and `dst` gets its processed value. Chains also work: `--c default_from='b'` and `--b default_from='a'`, with only `--a 5` given, yield `b == c == '5'`.",
+      "The referenced value is already processed by the source parameter's type and is then converted by this option's own type. With `@click.option('--port', type=int, default=8080)` and `@click.option('--label', default_from='port', type=str)`, invoking with no args gives `label == '8080'`. If `--src` resolves to `None` (no default, not given), `--dst` resolves to `None`.",
+      "Passing both `default` and `default_from` raises `TypeError(\"'default' and 'default_from' are mutually exclusive.\")` when the Option is constructed. Passing `default_from` equal to the option's own name raises `TypeError(\"Option 'dst' cannot use itself as default_from.\")`.",
+      "If `default_from` names a parameter that does not exist in the command, invoking the command raises `TypeError(\"Option 'dst' has default_from='nope', but the command has no parameter named 'nope'.\")`. A cycle (`--a default_from='b'`, `--b default_from='a'`) raises `TypeError(\"Cycle detected in default_from: a -> b -> a\")` when invoked.",
+      "Help output: with `show_default=True` (on the option or via the context), the help line for `--dst` ends with `[default: (same as --src)]` and does not show a literal value. When `show_default` is off, no default text is added.",
+      "`Option.to_info_dict()` includes `'default_from': 'src'` for an option declared with `default_from='src'`, and `'default_from': None` otherwise. `required=True` combined with `default_from` is allowed: the option is satisfied whenever the fallback produces a non-missing value, and `MissingParameter` is raised only when both the option and its source are missing."
+    ],
+    "files": [
+      "src/click/core.py"
+    ],
+    "difficulty": "medium",
+    "dimension": "context_defaults"
+  },
+  "click": {
+    "tag": "8.5.1",
+    "commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+  },
+  "fail_to_pass": 61,
+  "pass_to_pass": 2410,
+  "mutation": {
+    "mutants_made": 114,
+    "mutants_run": 40,
+    "killed": 39,
+    "score": 0.975
+  }
+}

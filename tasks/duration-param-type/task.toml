@@ -1,0 +1,40 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "acf/click-duration-param-type"
+version = "1.0.0"
+description = "Adds click.Duration, a ParamType that converts compact human-readable strings such as '1h30m', '90s', or '2d' into datetime.timedelta objects, with optional min/max bounds. CLI authors frequently need timeouts, intervals, and retention periods, and today must hand-roll fragile parsing and error messages for them."
+authors = []
+keywords = ["click", "python", "cli", "feature", "param_types"]
+
+[metadata]
+title = "click.Duration parameter type for human-readable time spans"
+difficulty = "medium"
+category = "feature"
+repo = "pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+click_version = "8.5.1"
+dimension = "param_types"
+fail_to_pass = 47
+pass_to_pass = 2410
+mutation_score = 0.925
+
+[verifier]
+timeout_sec = 900.0
+
+[verifier.env]
+
+[agent]
+timeout_sec = 3600.0
+
+[environment]
+build_timeout_sec = 900.0
+os = "linux"
+cpus = 1
+memory_mb = 2048
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

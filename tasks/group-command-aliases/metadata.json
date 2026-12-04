@@ -1,0 +1,49 @@
+{
+  "idea": {
+    "slug": "group-command-aliases",
+    "title": "Command aliases for Group subcommands",
+    "summary": "Adds an `aliases` parameter to `Command` (and so to `@group.command(...)` and `@click.command(...)`) that registers extra names. A Group resolves those names to the same command, shows them in help, and rejects any name that clashes. Users want short or legacy names (e.g. `rm` for `remove`) without registering duplicate commands that clutter help output and `list_commands`.",
+    "new_api": [
+      {
+        "kind": "param",
+        "module": "core",
+        "target": "Command.__init__",
+        "name": "aliases"
+      },
+      {
+        "kind": "param",
+        "module": "decorators",
+        "target": "command",
+        "name": "aliases"
+      }
+    ],
+    "behaviors": [
+      "`Command('remove', aliases=['rm', 'del']).aliases == ('rm', 'del')`. The value is stored as a tuple in declaration order, and a command created without `aliases` has `.aliases == ()`. `cmd.to_info_dict(ctx)['aliases'] == ['rm', 'del']`, and that key is `[]` when no aliases were given.",
+      "Given `@cli.command(aliases=['rm'])` on `def remove(): click.echo('removed')`, `CliRunner().invoke(cli, ['rm'])` exits with code 0 and output `'removed\\n'`. `cli.get_command(ctx, 'rm') is cli.get_command(ctx, 'remove')`.",
+      "Aliases do not appear in `Group.list_commands`: with commands `remove` (aliases `['rm']`) and `add`, `cli.list_commands(ctx) == ['add', 'remove']`. `cli.commands` maps only primary names, so `'rm' not in cli.commands`.",
+      "When a subcommand is invoked via an alias, `Group.resolve_command(ctx, ['rm'])` returns `('remove', <remove cmd>, [])`. As a result, `ctx.invoked_subcommand == 'remove'` in the group callback, and the subcommand's usage line reads `Usage: cli remove [OPTIONS]`.",
+      "In the group's `--help` Commands section, a command with aliases is listed as its name followed by the aliases in parentheses, comma-separated: `  remove (rm, del)  Remove an item.` Commands without aliases are formatted unchanged, and hidden commands and their aliases are not listed.",
+      "Adding a command with an alias that equals an existing command's name or alias in the same group raises `ValueError`. Example: with `pull` registered, `cli.add_command(click.Command('push', aliases=['pull']))` raises `ValueError(\"Alias 'pull' for command 'push' conflicts with existing command 'pull'.\")`. The group is left unchanged.",
+      "Adding a command whose name equals an existing alias of a different command raises `ValueError`. With `remove` registered with alias `rm`, `cli.add_command(click.Command('rm'))` raises `ValueError(\"Command name 'rm' conflicts with an alias of command 'remove'.\")`.",
+      "An alias that equals the command's own name, or that is repeated in the list, raises `ValueError(\"Alias 'rm' duplicates the name or another alias of command 'remove'.\")` from `Command.__init__`, e.g. for `Command('remove', aliases=['rm', 'rm'])`. Re-adding the same command object under the same name, or replacing a command by its primary name, still behaves as before (the old command's aliases are dropped and the new ones are registered)."
+    ],
+    "files": [
+      "src/click/core.py",
+      "src/click/decorators.py"
+    ],
+    "difficulty": "medium",
+    "dimension": "command_routing"
+  },
+  "click": {
+    "tag": "8.5.1",
+    "commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+  },
+  "fail_to_pass": 27,
+  "pass_to_pass": 2410,
+  "mutation": {
+    "mutants_made": 66,
+    "mutants_run": 40,
+    "killed": 38,
+    "score": 0.95
+  }
+}
