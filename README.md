@@ -56,8 +56,8 @@ Then, from quickest to fullest:
 | step | command | time | what you should see |
 |---|---|---|---|
 | 1. one task by hand | `.venv/bin/harbor run -p tasks/option-exclusive-with -a oracle` | ~1 min | reward **1.0** (then `-a nop`: **0.0**) |
-| 2. all shipped tasks | `make verify score` | ~8 min | 5 rows, nop `[0.0, 0.0, 0.0]`, oracle `[1.0, 1.0, 1.0]`, **ALL TASKS VERIFIED** |
-| 3. whole pipeline, no LLM | `make replay` | ~15 min | all 10 stages from `replay/`; the same 5 tasks kept |
+| 2. all shipped tasks | `make verify score` | ~5 min | 5 rows, nop `[0.0, 0.0, 0.0]`, oracle `[1.0, 1.0, 1.0]`, **ALL TASKS VERIFIED** |
+| 3. whole pipeline, no LLM | `make replay` | ~7 min | all 10 stages from `replay/`; the same 5 tasks kept, `tasks/` byte-identical |
 | 4. whole pipeline, live | `make run` | ~30 min | new LLM calls; needs Claude Code logged in |
 
 `make replay` rewrites `tasks/` and `evidence/` with fresh Harbor runs; `git diff --stat` afterwards
