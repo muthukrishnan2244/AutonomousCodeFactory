@@ -1,0 +1,23 @@
+[project]
+name = "click-task-factory"
+version = "0.1.0"
+description = "Turns pallets/click at a release commit into Harbor-verified feature tasks."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+harbor = ["harbor>=0.28"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+acf = "acf.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["acf*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
