@@ -1,0 +1,105 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..d59a6fe 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -2,6 +2,7 @@ from __future__ import annotations
+ 
+ import collections.abc as cabc
+ import contextlib
++import difflib
+ import io
+ import os
+ import pdb
+@@ -309,11 +310,92 @@ class Result:
+             "\r\n", "\n"
+         )
+ 
++    def expect(
++        self,
++        exit_code: int | None = 0,
++        *,
++        output: str | None = None,
++        stdout: str | None = None,
++        stderr: str | None = None,
++    ) -> Result:
++        """Assert the exit code and captured output of the invocation.
++
++        Checks are run in order: ``exit_code``, ``output``, ``stdout``,
++        ``stderr``. A value of ``None`` skips that check. The first failing
++        check raises an :exc:`AssertionError` with a readable message. Output
++        mismatches are shown as a unified diff.
++
++        :param exit_code: The expected exit code. ``None`` skips the check.
++        :param output: The expected combined output.
++        :param stdout: The expected standard output.
++        :param stderr: The expected standard error.
++        :return: This result, to allow chaining.
++
++        .. versionadded:: 8.3
++        """
++        if exit_code is not None and self.exit_code != exit_code:
++            message = (
++                f"Expected exit code {exit_code}, got {self.exit_code}."
++                f"\n\nOutput:\n{self.output}"
++            )
++            exc = self.exception
++
++            if exc is not None and not isinstance(exc, SystemExit):
++                message += f"\n\nException: {type(exc).__name__}: {exc}"
++                raise AssertionError(message) from exc
++
++            raise AssertionError(message)
++
++        for name, expected in (
++            ("Output", output),
++            ("Stdout", stdout),
++            ("Stderr", stderr),
++        ):
++            if expected is None:
++                continue
++
++            actual: str = getattr(self, name.lower())
++
++            if actual != expected:
++                raise AssertionError(
++                    f"{name} does not match expected:\n"
++                    + _diff_strings(expected, actual)
++                )
++
++        return self
++
+     def __repr__(self) -> str:
+         exc_str = repr(self.exception) if self.exception else "okay"
+         return f"<{type(self).__name__} {exc_str}>"
+ 
+ 
++def _diff_strings(expected: str, actual: str) -> str:
++    """Return a unified line diff of two strings, falling back to showing
++    their ``repr`` if the line diff is empty or the strings only differ in
++    line breaks, which a line diff cannot show clearly.
++    """
++    expected_lines = expected.splitlines()
++    actual_lines = actual.splitlines()
++
++    if "".join(expected_lines) == "".join(actual_lines):
++        return f"- {expected!r}\n+ {actual!r}"
++
++    diff = "\n".join(
++        difflib.unified_diff(
++            expected_lines,
++            actual_lines,
++            fromfile="expected",
++            tofile="actual",
++            lineterm="",
++        )
++    )
++
++    if not diff:
++        diff = f"- {expected!r}\n+ {actual!r}"
++
++    return diff
++
++
+ class CliRunner:
+     """The CLI runner provides functionality to invoke a Click command line
+     script for unittesting purposes in a isolated environment.  This only

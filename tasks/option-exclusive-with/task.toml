@@ -1,0 +1,40 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "acf/click-option-exclusive-with"
+version = "1.0.0"
+description = "Adds an `exclusive_with` parameter to `click.Option` that takes the parameter names of other options on the same command which must not be supplied together with it. If a user supplies two such options on one invocation, Click raises a UsageError naming both options, so CLI authors no longer have to write this check in callbacks."
+authors = []
+keywords = ["click", "python", "cli", "feature", "cross_option_validation"]
+
+[metadata]
+title = "Mutually exclusive options via Option(exclusive_with=[...])"
+difficulty = "medium"
+category = "feature"
+repo = "pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+click_version = "8.5.1"
+dimension = "cross_option_validation"
+fail_to_pass = 27
+pass_to_pass = 2410
+mutation_score = 0.975
+
+[verifier]
+timeout_sec = 900.0
+
+[verifier.env]
+
+[agent]
+timeout_sec = 3600.0
+
+[environment]
+build_timeout_sec = 900.0
+os = "linux"
+cpus = 1
+memory_mb = 2048
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

@@ -1,0 +1,29 @@
+{
+  "task": "result-expect-diff",
+  "reruns": 3,
+  "nop": {
+    "agent": "nop",
+    "rewards": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "expected": 0.0,
+    "ok": true,
+    "errors": [],
+    "job": "2026-12-04__00-32-04"
+  },
+  "oracle": {
+    "agent": "oracle",
+    "rewards": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "expected": 1.0,
+    "ok": true,
+    "errors": [],
+    "job": "2026-12-04__00-32-34"
+  },
+  "verified": true
+}

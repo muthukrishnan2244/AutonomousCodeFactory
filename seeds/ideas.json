@@ -1,0 +1,44 @@
+{
+  "dimensions": [
+    {
+      "id": "param_types",
+      "area": "click/types.py: parameter types",
+      "seed": "click.Duration(): a ParamType that parses strings like '1h30m', '90s', '2d' into datetime.timedelta, with clear errors for bad or unknown units"
+    },
+    {
+      "id": "cross_option_validation",
+      "area": "click/core.py: Option and Command parameter processing",
+      "seed": "Option(exclusive_with=[...]): passing two mutually exclusive options raises a UsageError that names both options"
+    },
+    {
+      "id": "cardinality",
+      "area": "click/core.py: Option with multiple=True",
+      "seed": "Option(multiple=True, min_count=..., max_count=...): enforce how many times an option is given, including values from defaults and environment variables"
+    },
+    {
+      "id": "command_routing",
+      "area": "click/core.py: Group command lookup",
+      "seed": "group.command(aliases=[...]): extra names resolve to the command, are listed in help, and clashing names are rejected"
+    },
+    {
+      "id": "help_rendering",
+      "area": "click/core.py + click/formatting.py: Group help output",
+      "seed": "command(section='Admin'): a Group's --help lists its commands under one heading per section instead of a single 'Commands:' list"
+    },
+    {
+      "id": "context_defaults",
+      "area": "click/core.py: Context and default_map",
+      "seed": "Option(default_from=...) style fallbacks: an option's default is taken from another option's value when not given"
+    },
+    {
+      "id": "choice_behaviour",
+      "area": "click/types.py: Choice",
+      "seed": "Choice(..., aliases={...}): alternative spellings map to a canonical choice and are shown in help"
+    },
+    {
+      "id": "testing_utilities",
+      "area": "click/testing.py: CliRunner and Result",
+      "seed": "Result gains a helper that asserts on exit code and output with a readable diff"
+    }
+  ]
+}

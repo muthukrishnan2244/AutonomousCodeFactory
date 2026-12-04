@@ -1,0 +1,100 @@
+{
+  "generated": 8,
+  "kept": [
+    "duration-param-type",
+    "group-command-aliases",
+    "option-default-from",
+    "option-exclusive-with",
+    "result-expect-diff"
+  ],
+  "results": [
+    {
+      "slug": "duration-param-type",
+      "title": "click.Duration parameter type for human-readable time spans",
+      "dimension": "param_types",
+      "result": "verified",
+      "reason": null,
+      "mutation_score": 0.925,
+      "fail_to_pass": 47,
+      "kept": true,
+      "seconds": 126
+    },
+    {
+      "slug": "option-exclusive-with",
+      "title": "Mutually exclusive options via Option(exclusive_with=[...])",
+      "dimension": "cross_option_validation",
+      "result": "verified",
+      "reason": null,
+      "mutation_score": 0.975,
+      "fail_to_pass": 27,
+      "kept": true,
+      "seconds": 125
+    },
+    {
+      "slug": "multiple-option-count-bounds",
+      "title": "min_count / max_count bounds for multiple=True options",
+      "dimension": "cardinality",
+      "result": "verified",
+      "reason": null,
+      "mutation_score": 0.85,
+      "fail_to_pass": 39,
+      "kept": false,
+      "seconds": 129
+    },
+    {
+      "slug": "group-command-aliases",
+      "title": "Command aliases for Group subcommands",
+      "dimension": "command_routing",
+      "result": "verified",
+      "reason": null,
+      "mutation_score": 0.95,
+      "fail_to_pass": 27,
+      "kept": true,
+      "seconds": 128
+    },
+    {
+      "slug": "group-command-sections",
+      "title": "Command sections in Group help output",
+      "dimension": "help_rendering",
+      "result": "dropped",
+      "reason": "local check failed after 4 attempts",
+      "mutation_score": null,
+      "fail_to_pass": null,
+      "kept": false,
+      "seconds": null
+    },
+    {
+      "slug": "option-default-from",
+      "title": "Option default_from: fall back to another parameter's value",
+      "dimension": "context_defaults",
+      "result": "verified",
+      "reason": null,
+      "mutation_score": 0.975,
+      "fail_to_pass": 61,
+      "kept": true,
+      "seconds": 432
+    },
+    {
+      "slug": "choice-aliases",
+      "title": "Aliases for Choice values",
+      "dimension": "choice_behaviour",
+      "result": "verified",
+      "reason": null,
+      "mutation_score": 0.921,
+      "fail_to_pass": 31,
+      "kept": false,
+      "seconds": 663
+    },
+    {
+      "slug": "result-expect-diff",
+      "title": "Result.expect(): assert exit code and output with a readable diff",
+      "dimension": "testing_utilities",
+      "result": "verified",
+      "reason": null,
+      "mutation_score": 0.925,
+      "fail_to_pass": 29,
+      "kept": true,
+      "seconds": 219
+    }
+  ]
+}

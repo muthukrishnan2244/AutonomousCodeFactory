@@ -1,0 +1,61 @@
+{
+  "idea": {
+    "slug": "duration-param-type",
+    "title": "click.Duration parameter type for human-readable time spans",
+    "summary": "Adds click.Duration, a ParamType that converts compact human-readable strings such as '1h30m', '90s', or '2d' into datetime.timedelta objects, with optional min/max bounds. CLI authors frequently need timeouts, intervals, and retention periods, and today must hand-roll fragile parsing and error messages for them.",
+    "new_api": [
+      {
+        "kind": "class",
+        "module": "types",
+        "target": null,
+        "name": "Duration"
+      },
+      {
+        "kind": "param",
+        "module": "types",
+        "target": "Duration.__init__",
+        "name": "min"
+      },
+      {
+        "kind": "param",
+        "module": "types",
+        "target": "Duration.__init__",
+        "name": "max"
+      },
+      {
+        "kind": "class",
+        "module": "types",
+        "target": null,
+        "name": "DurationInfoDict"
+      }
+    ],
+    "behaviors": [
+      "Valid unit suffixes are 'w' (weeks), 'd' (days), 'h' (hours), 'm' (minutes), 's' (seconds), and 'ms' (milliseconds), matched case-insensitively, and components may appear in any order, so Duration().convert('1h30m', None, None) == timedelta(hours=1, minutes=30), convert('90s', ...) == timedelta(seconds=90), convert('2d', ...) == timedelta(days=2), convert('1w2d', ...) == timedelta(days=9), convert('250ms', ...) == timedelta(milliseconds=250), and convert('1H30M', ...) == timedelta(hours=1, minutes=30).",
+      "Each component's number may be a non-negative integer or decimal, so convert('1.5h', ...) == timedelta(minutes=90). Leading and trailing whitespace is stripped, so convert(' 10m ', ...) == timedelta(minutes=10). A bare number with no unit is interpreted as seconds, so convert('45', ...) == timedelta(seconds=45). Passing a timedelta instance returns it unchanged (identity).",
+      "A component with an unrecognized unit fails with BadParameter, and the message is exactly \"'5x' is not a valid duration: unknown unit 'x'. Valid units: w, d, h, m, s, ms.\" for input '5x'. Through CliRunner, an option '--timeout' with this input exits with code 2 and its output contains \"Invalid value for '--timeout': '5x' is not a valid duration: unknown unit 'x'. Valid units: w, d, h, m, s, ms.\"",
+      "Malformed input fails with the exact message \"'{value}' is not a valid duration.\" Examples: '' -> \"'' is not a valid duration.\", 'abc' -> \"'abc' is not a valid duration.\", '1h 30m' (internal whitespace) -> \"'1h 30m' is not a valid duration.\", '-5m' -> \"'-5m' is not a valid duration.\", and 'h' -> \"'h' is not a valid duration.\"",
+      "Repeating a unit fails with the exact message \"'1h2h' is not a valid duration: unit 'h' given more than once.\" for input '1h2h'. 'm' and 'ms' are distinct units, so '1m500ms' is valid and equals timedelta(minutes=1, milliseconds=500).",
+      "With Duration(min=timedelta(seconds=1)), input '500ms' fails with the exact message \"'500ms' is less than the minimum duration 0:00:01.\" With Duration(max=timedelta(hours=1)), input '2h' fails with \"'2h' is greater than the maximum duration 1:00:00.\" Values equal to either bound are accepted.",
+      "Duration().name == 'duration', and get_metavar returns 'DURATION' for both options and arguments, so the help for '--timeout' renders as '--timeout DURATION'. repr(Duration()) == 'DURATION'.",
+      "Duration(min=timedelta(seconds=1), max=None).to_info_dict() == {'param_type': 'Duration', 'name': 'duration', 'min': timedelta(seconds=1), 'max': None}. click.Duration is exported from the top-level click package and listed in click.__all__ if __all__ is defined."
+    ],
+    "files": [
+      "src/click/types.py",
+      "src/click/__init__.py"
+    ],
+    "difficulty": "medium",
+    "dimension": "param_types"
+  },
+  "click": {
+    "tag": "8.5.1",
+    "commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+  },
+  "fail_to_pass": 47,
+  "pass_to_pass": 2410,
+  "mutation": {
+    "mutants_made": 70,
+    "mutants_run": 40,
+    "killed": 37,
+    "score": 0.925
+  }
+}

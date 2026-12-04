@@ -1,0 +1,40 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "acf/click-result-expect-diff"
+version = "1.0.0"
+description = "Adds a `Result.expect()` method to `click.testing.Result` that checks the exit code, stdout/combined output, and stderr of a `CliRunner.invoke` call in one step. On mismatch it raises an `AssertionError` whose message shows a unified diff of the output, or the captured output and exception for a wrong exit code, so a failing test explains itself without extra print statements."
+authors = []
+keywords = ["click", "python", "cli", "feature", "testing_utilities"]
+
+[metadata]
+title = "Result.expect(): assert exit code and output with a readable diff"
+difficulty = "easy"
+category = "feature"
+repo = "pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+click_version = "8.5.1"
+dimension = "testing_utilities"
+fail_to_pass = 29
+pass_to_pass = 2410
+mutation_score = 0.925
+
+[verifier]
+timeout_sec = 900.0
+
+[verifier.env]
+
+[agent]
+timeout_sec = 3600.0
+
+[environment]
+build_timeout_sec = 900.0
+os = "linux"
+cpus = 1
+memory_mb = 2048
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]
