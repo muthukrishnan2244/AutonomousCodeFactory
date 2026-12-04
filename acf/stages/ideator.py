@@ -35,7 +35,7 @@ def ideate(settings: Settings, analysis: dict, dimensions: list[dict]) -> list[d
     ideas = []
     for dim in dimensions:
         prompt = PROMPT.format(tag=CLICK_TAG, area=dim["area"], seed=dim["seed"], api=api)
-        text = complete(settings, "ideate", prompt, SYSTEM)
+        text = complete(settings, "ideate", prompt, SYSTEM, scope=dim["id"])
         try:
             idea = extract_json(text)
         except ValueError as e:

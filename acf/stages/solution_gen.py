@@ -48,6 +48,7 @@ def generate(settings: Settings, repo: Path, instruction: str, attempt: int = 0,
         material_extra={"attempt": attempt, "previous_patch": previous_patch},
         collect=collect, python_bin=python,
         env_extra={"PYTHONPATH": str(repo / "src"), "PYTHONDONTWRITEBYTECODE": "1"},
+        scope=repo.parent.name,
     )
     reset(repo)
     return result

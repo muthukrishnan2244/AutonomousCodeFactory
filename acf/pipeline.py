@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import image_baseline
 from .config import Settings
+from .llm import ReplayMiss
 from .repo import ensure_check_venv, ensure_click, worktree
 from .stages import analyzer, harbor_run, ideator, local_check, mutation, novelty, packager
 from .stages import solution_gen, spec_writer, test_gen
@@ -49,7 +50,7 @@ def build_task(settings: Settings, idea: dict, analysis: dict, harbor: bool = Tr
         if check.ok or spec_round == 1 or p2p_streak < 2:
             break
         log("4 spec", f"{slug}: statement forces existing tests to break; rewriting it")
-        instruction = spec_writer.revise_spec(settings, instruction, error)
+        instruction = spec_writer.revise_spec(settings, instruction, error, slug)
         (wd / "instruction.md").write_text(instruction)
         stage("4_spec_revised", ok=True, reason="solution kept breaking existing tests")
     return _finish(settings, idea, analysis, harbor, wd, repo, status, stage, t0,
@@ -173,6 +174,10 @@ def run_pipeline(settings: Settings, n: int = 8, keep: int = 5, only: list[str] 
     def safe(idea):
         try:
             return build_task(settings, idea, analysis, harbor=harbor)
+        except ReplayMiss as e:
+            log("pipeline", f"{idea['slug']}: not in the replay cache; skipped ({e})")
+            return {"slug": idea["slug"], "title": idea.get("title"), "dimension": idea.get("dimension"),
+                    "result": "not_recorded", "reason": str(e)[:500]}
         except Exception as e:  # one task failing must not stop the others
             log("pipeline", f"{idea['slug']}: ERROR {e}")
             return {"slug": idea["slug"], "title": idea.get("title"), "dimension": idea.get("dimension"),

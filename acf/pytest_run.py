@@ -27,8 +27,18 @@ class TestRun:
         return [i for i, o in self.outcomes.items() if o == "passed"]
 
 
+def _limit_memory(mb: int):
+    def apply():
+        try:
+            import resource
+            resource.setrlimit(resource.RLIMIT_AS, (mb * 1024 * 1024, mb * 1024 * 1024))
+        except (ImportError, ValueError, OSError):
+            pass  # not supported here (e.g. some macOS versions): run without a cap
+    return apply
+
+
 def pytest(python: Path, repo: Path, targets: list[str], timeout: int = 600,
-           extra: list[str] | None = None) -> TestRun:
+           extra: list[str] | None = None, mem_limit_mb: int | None = None) -> TestRun:
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
         report = tmp.name
     env = dict(os.environ)
@@ -39,7 +49,8 @@ def pytest(python: Path, repo: Path, targets: list[str], timeout: int = 600,
     cmd = [str(python), "-m", "pytest", "-p", "acf_report", "-p", "no:cacheprovider",
            "-q", "--tb=short", "-o", "console_output_style=classic", *(extra or []), *targets]
     try:
-        proc = subprocess.run(cmd, cwd=repo, env=env, capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(cmd, cwd=repo, env=env, capture_output=True, text=True, timeout=timeout,
+                              preexec_fn=_limit_memory(mem_limit_mb) if mem_limit_mb else None)
         out, code, timed_out = proc.stdout + proc.stderr, proc.returncode, False
     except subprocess.TimeoutExpired as e:
         out = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")

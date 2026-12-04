@@ -4,14 +4,19 @@ N       ?= 8
 KEEP    ?= 5
 IMAGE   ?= click-task-factory
 
-.PHONY: help setup test analyze run replay verify score docker-build docker-replay clean
+.PHONY: help setup doctor test analyze run replay verify score docker-build docker-replay clean
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
-setup:           ## create .venv with Harbor and pytest
-	python3 -m venv .venv
+PYTHON  ?= python3
+
+setup:           ## create .venv with Harbor and pytest (needs Python 3.12+)
+	$(PYTHON) -m venv .venv
 	$(PY) -m pip install -q -e '.[harbor,dev]'
+
+doctor:          ## check Python, git, Docker, Harbor and Claude Code
+	$(PY) -m acf doctor
 
 test:            ## unit tests of the factory itself
 	$(PY) -m pytest -q tests

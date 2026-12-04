@@ -79,6 +79,6 @@ def generate(settings: Settings, repo: Path, slug: str, instruction: str, patch:
         filename=test_filename(slug), instruction=instruction, patch=patch,
         example="\n".join(example), feedback=feedback,
     )
-    code = extract_block(complete(settings, "tests", prompt, SYSTEM), "python")
+    code = extract_block(complete(settings, "tests", prompt, SYSTEM, scope=slug), "python")
     ast.parse(code)  # fail early on a syntax error
     return code

@@ -2,7 +2,7 @@
 name = "click-task-factory"
 version = "0.1.0"
 description = "Turns pallets/click at a release commit into Harbor-verified feature tasks."
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]

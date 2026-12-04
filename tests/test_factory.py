@@ -80,3 +80,24 @@ def test_helpers():
     assert extract_json('text ```json\n{"a": 1}\n``` more') == {"a": 1}
     assert extract_json('noise {"b": [1, 2]} tail') == {"b": [1, 2]}
     assert slugify("Duration(): param Type!") == "duration-param-type"
+
+
+def test_replay_cache_is_path_independent_and_falls_back_by_label(tmp_path: Path):
+    from acf import llm
+    from acf.config import Settings
+
+    calls = []
+    a = Settings(root=tmp_path / "clone-a", replay=tmp_path / "replay")
+    a.work = tmp_path / "work"
+    got = llm.cached(a, "solution", {"prompt": f"run {a.root}/.cache/python"},
+                     lambda: calls.append(1) or {"patch": "P"}, label="t/solution/1")
+    assert got == {"patch": "P"} and calls == [1]
+
+    # same prompt from a clone in another folder: same key, no new call
+    b = Settings(root=tmp_path / "clone-b", replay=tmp_path / "replay", llm_mode="replay")
+    b.work = tmp_path / "work"
+    assert llm.cached(b, "solution", {"prompt": f"run {b.root}/.cache/python"}, None) == {"patch": "P"}
+
+    # a prompt that drifted (e.g. pytest output under load) replays by its label
+    llm._INDEX.clear()
+    assert llm.cached(b, "solution", {"prompt": "different"}, None, label="t/solution/1") == {"patch": "P"}

@@ -196,7 +196,8 @@ def run_gate(settings: Settings, repo: Path, patch: str, test_file: str, test_co
         original = (repo / m.file).read_text()
         (repo / m.file).write_text(m.source)
         try:
-            run = pytest(settings.check_python, repo, [test_file], timeout=120)
+            # a mutant can loop or allocate without end: cap time and memory
+            run = pytest(settings.check_python, repo, [test_file], timeout=120, mem_limit_mb=1024)
         finally:
             (repo / m.file).write_text(original)
         dead = run.timed_out or bool(run.failed(hidden_ids))

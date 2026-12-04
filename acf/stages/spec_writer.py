@@ -34,7 +34,8 @@ Return only the Markdown, in a ```markdown block."""
 
 def write_spec(settings: Settings, idea: dict) -> str:
     keep = {k: idea[k] for k in ("title", "summary", "new_api", "behaviors") if k in idea}
-    text = complete(settings, "spec", PROMPT.format(tag=CLICK_TAG, idea=json.dumps(keep, indent=1)), SYSTEM)
+    text = complete(settings, "spec", PROMPT.format(tag=CLICK_TAG, idea=json.dumps(keep, indent=1)), SYSTEM,
+                    scope=idea["slug"])
     md = extract_block(text, "markdown").strip()
     if not md.startswith("#"):
         md = f"# {idea['title']}\n\n{md}"
@@ -54,7 +55,8 @@ requirement that forces the breakage, keep everything else, and keep the same se
 Return only the Markdown, in a ```markdown block."""
 
 
-def revise_spec(settings: Settings, instruction: str, error: str) -> str:
-    text = complete(settings, "spec_revise", REVISE.format(instruction=instruction, error=error[:5000]), SYSTEM)
+def revise_spec(settings: Settings, instruction: str, error: str, slug: str = "") -> str:
+    text = complete(settings, "spec_revise", REVISE.format(instruction=instruction, error=error[:5000]), SYSTEM,
+                    scope=slug)
     md = extract_block(text, "markdown").strip()
     return md + "\n"

@@ -31,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--reruns", type=int, default=3)
 
     sub.add_parser("score", help="print the scoreboard of shipped tasks")
+    sub.add_parser("doctor", help="check Python, git, Docker, Harbor and Claude Code")
 
     args = p.parse_args(argv)
     s = Settings()
@@ -41,6 +42,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.live:
             s.llm_mode = "live"
         s.harbor_reruns = args.reruns
+        from .doctor import preflight
+        if not preflight(s, need_llm=s.llm_mode != "replay", need_harbor=not args.no_harbor):
+            return 1
         from .pipeline import run_pipeline
         only = args.only.split(",") if args.only else None
         report = run_pipeline(s, n=args.generate, keep=args.keep, only=only,
@@ -55,6 +59,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"click {a['commit'][:12]}: {len(a['api'])} modules, {len(a['passing_tests'])} passing tests")
         return 0
     if args.cmd == "verify":
+        from .doctor import preflight
+        if not preflight(s, need_llm=False, need_harbor=True):
+            return 1
         from .stages.harbor_run import verify
         tasks = [Path(t) for t in args.tasks] or sorted(
             d for d in s.tasks.iterdir() if (d / "task.toml").exists())
@@ -62,6 +69,9 @@ def main(argv: list[str] | None = None) -> int:
         for t in tasks:
             ok &= verify(s, t.resolve(), args.reruns)["verified"]
         return 0 if ok else 1
+    if args.cmd == "doctor":
+        from .doctor import preflight
+        return 0 if preflight(s, need_llm=True, need_harbor=True) else 1
     if args.cmd == "score":
         from .score import main as score_main
         return score_main(s)

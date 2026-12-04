@@ -96,10 +96,22 @@ by editing click's tests. Reward is 1 only when every F2P and P2P test passes.
 ## Reproducibility: the replay cache
 
 Every LLM call (ideas, statements, tests) and every Claude Code run (patches) is stored in
-`replay/<kind>/<hash>.json`, keyed by a hash of the full prompt. `--replay` (`make replay`)
-rebuilds every task from that cache with no API key and no network apart from the Docker
-image pull. Modes: `auto` (default: cache hit or call), `replay` (cache only, fail on a miss),
-`live` (always call).
+`replay/<kind>/<hash>.json`. `--replay` (`make replay`) rebuilds every task from that cache with no
+API key and no network apart from the Docker image pull. Modes: `auto` (default: cache hit or call),
+`replay` (cache only), `live` (always call).
+
+The key is a hash of the full prompt after two clean-ups, so that the same step matches in any clone
+and on any run:
+
+- the checkout's absolute path is replaced by `$ROOT`;
+- run-to-run noise is removed: pytest durations (`1 failed in 0.04s`) and object addresses (`0x7f…`).
+
+Retry prompts quote pytest output, which can still drift (e.g. the order failures are listed in when
+tasks are built in parallel). In replay mode a miss therefore falls back to the recorded entry for the
+**same step**: same kind, same attempt number and same previous patch, with a prompt at least 90 %
+alike; failing that, to the entry recorded under the same label (task / kind / n-th call). A step that
+was never recorded (a dropped task taking a new retry path) marks that task `not_recorded` and the run
+continues; its prompt is saved to `work/replay-misses/` for inspection.
 
 ## Running
 

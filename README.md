@@ -19,7 +19,7 @@ pallets/click@8.5.1 → 1 analyzer → 2 ideator → 3 novelty gate → 4 spec w
 ## Quick start
 
 ```bash
-make setup          # .venv with Harbor (needs Python 3.11+ and Docker)
+make setup          # .venv with Harbor (needs Python 3.12+ and Docker)
 make replay         # rebuild every task from the committed LLM cache: no API key needed
 make score          # the scoreboard → evidence/scoreboard.md
 ```
@@ -36,6 +36,42 @@ Run one task in Harbor yourself:
 ```bash
 .venv/bin/harbor run -p tasks/<task> -a oracle
 ```
+
+## Run it on your machine
+
+**You need:** Docker (Docker Desktop on Mac/Windows, running), Python 3.12+, git and make.
+On Windows, use WSL 2. About 3 GB free disk. Generating new tasks also needs Claude Code;
+replaying and verifying do not.
+
+```bash
+git clone -b claude/busy-edison-38na1c https://github.com/muthukrishnan2244/AutonomousCodeFactory
+cd AutonomousCodeFactory
+make setup                 # ~1 min; if python3 is older than 3.12: make setup PYTHON=python3.12
+make doctor                # every line should say [ok] (Claude Code only matters for `make run`)
+make test                  # unit tests of the factory: 7 passed
+```
+
+Then, from quickest to fullest:
+
+| step | command | time | what you should see |
+|---|---|---|---|
+| 1. one task by hand | `.venv/bin/harbor run -p tasks/option-exclusive-with -a oracle` | ~1 min | reward **1.0** (then `-a nop`: **0.0**) |
+| 2. all shipped tasks | `make verify score` | ~8 min | 5 rows, nop `[0.0, 0.0, 0.0]`, oracle `[1.0, 1.0, 1.0]`, **ALL TASKS VERIFIED** |
+| 3. whole pipeline, no LLM | `make replay` | ~15 min | all 10 stages from `replay/`; the same 5 tasks kept |
+| 4. whole pipeline, live | `make run` | ~30 min | new LLM calls; needs Claude Code logged in |
+
+`make replay` rewrites `tasks/` and `evidence/` with fresh Harbor runs; `git diff --stat` afterwards
+shows what changed (only Harbor job ids and timings should).
+
+**If something fails**
+
+- `[MISSING] Docker daemon running`: start Docker Desktop (or `sudo systemctl start docker`) and retry.
+- `make setup` fails on Harbor: your Python is older than 3.12; install 3.12 and `make setup PYTHON=python3.12`.
+- Image pull errors: the task images use `mirror.gcr.io/library/python:3.12-slim`. Behind a proxy, set
+  `ACF_BASE_IMAGE=python:3.12-slim` before `make replay`.
+- `no replay entry …; prompt saved to work/replay-misses/…`: a prompt differs from the recorded one and no
+  entry with the same label exists. Send that file along with the log.
+- Apple Silicon: works as is (the image is multi-arch); the first build of each task takes longer.
 
 ## What's here
 
