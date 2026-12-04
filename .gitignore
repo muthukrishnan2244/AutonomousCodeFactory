@@ -226,3 +226,6 @@ __marimo__/
 .cache/
 work/
 evidence/jobs/
+# ...but each task ships its vendored wheels and full click snapshot, so it builds offline.
+!tasks/*/environment/wheels/
+!tasks/*/environment/wheels/*.whl
