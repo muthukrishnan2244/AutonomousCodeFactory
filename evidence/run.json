@@ -17,7 +17,7 @@
       "mutation_score": 0.925,
       "fail_to_pass": 47,
       "kept": true,
-      "seconds": 126
+      "seconds": 168
     },
     {
       "slug": "option-exclusive-with",
@@ -28,7 +28,7 @@
       "mutation_score": 0.975,
       "fail_to_pass": 27,
       "kept": true,
-      "seconds": 125
+      "seconds": 166
     },
     {
       "slug": "multiple-option-count-bounds",
@@ -39,7 +39,7 @@
       "mutation_score": 0.85,
       "fail_to_pass": 39,
       "kept": false,
-      "seconds": 129
+      "seconds": 209
     },
     {
       "slug": "group-command-aliases",
@@ -50,14 +50,14 @@
       "mutation_score": 0.95,
       "fail_to_pass": 27,
       "kept": true,
-      "seconds": 128
+      "seconds": 165
     },
     {
       "slug": "group-command-sections",
       "title": "Command sections in Group help output",
       "dimension": "help_rendering",
-      "result": "dropped",
-      "reason": "local check failed after 4 attempts",
+      "result": "error",
+      "reason": "no replay entry for spec_revise/3f5875ba24ea452811d0afa9",
       "mutation_score": null,
       "fail_to_pass": null,
       "kept": false,
@@ -72,7 +72,7 @@
       "mutation_score": 0.975,
       "fail_to_pass": 61,
       "kept": true,
-      "seconds": 432
+      "seconds": 558
     },
     {
       "slug": "choice-aliases",
@@ -83,7 +83,7 @@
       "mutation_score": 0.921,
       "fail_to_pass": 31,
       "kept": false,
-      "seconds": 663
+      "seconds": 237
     },
     {
       "slug": "result-expect-diff",
@@ -94,7 +94,7 @@
       "mutation_score": 0.925,
       "fail_to_pass": 29,
       "kept": true,
-      "seconds": 219
+      "seconds": 214
     }
   ]
 }

@@ -34,6 +34,7 @@ def pytest(python: Path, repo: Path, targets: list[str], timeout: int = 600,
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join([str(repo / "src"), str(PLUGIN_DIR)])
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONHASHSEED"] = "0"  # stable pytest output, so retry prompts are reproducible
     env["ACF_REPORT"] = report
     env.pop("PYTEST_ADDOPTS", None)
     cmd = [str(python), "-m", "pytest", "-p", "acf_report", "-p", "no:cacheprovider",

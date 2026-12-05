@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 from typing import Callable
@@ -22,6 +23,32 @@ class ReplayMiss(RuntimeError):
     pass
 
 
+ROOT_TOKEN = "<ROOT>"
+
+
+_DURATION = re.compile(r" in \d+(?:\.\d+)?s\b")
+# pytest's "Differing items" listing of two dicts: its order follows the hash seed and it is
+# truncated by length, so the same failure prints differently from run to run.
+_DICT_ITEMS = re.compile(r"^E\s+\{.*\n?", re.M)
+
+
+def _portable(material, root: Path):
+    """`material` with what varies between machines and runs normalised.
+
+    Prompts mention paths inside the checkout (e.g. the test venv's python), and retry
+    prompts quote pytest output, whose timings and dict-diff listings change between runs.
+    Without this the replay cache would only hit in the same directory on the same run.
+    """
+    if isinstance(material, dict):
+        return {k: _portable(v, root) for k, v in material.items()}
+    if isinstance(material, list):
+        return [_portable(v, root) for v in material]
+    if isinstance(material, str):
+        text = material.replace(str(root), ROOT_TOKEN)
+        return _DICT_ITEMS.sub("", _DURATION.sub(" in <T>s", text))
+    return material
+
+
 def _key(material) -> str:
     blob = json.dumps(material, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(blob.encode()).hexdigest()[:24]
@@ -29,6 +56,7 @@ def _key(material) -> str:
 
 def cached(settings: Settings, kind: str, material, produce: Callable[[], dict]) -> dict:
     """Return the cached result for `material`, or produce, store and return it."""
+    material = _portable(material, settings.root)
     key = _key(material)
     path = settings.replay / kind / f"{key}.json"
     if settings.llm_mode != "live" and path.exists():

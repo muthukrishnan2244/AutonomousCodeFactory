@@ -80,3 +80,37 @@ def test_helpers():
     assert extract_json('text ```json\n{"a": 1}\n``` more') == {"a": 1}
     assert extract_json('noise {"b": [1, 2]} tail') == {"b": [1, 2]}
     assert slugify("Duration(): param Type!") == "duration-param-type"
+
+
+def test_replay_key_does_not_depend_on_checkout_path():
+    from acf.llm import _key, _portable
+
+    def material(root):
+        return {"prompt": f"run {root}/.cache/check-venv/bin/python -m pytest", "model": None}
+
+    a = _key(_portable(material("/home/user/AutonomousCodeFactory"), Path("/home/user/AutonomousCodeFactory")))
+    b = _key(_portable(material("/srv/judge/acf"), Path("/srv/judge/acf")))
+    assert a == b
+
+
+def test_every_replay_entry_is_portable():
+    import json
+    from acf.llm import _key
+
+    entries = sorted(Path(__file__).parent.parent.glob("replay/*/*.json"))
+    assert entries
+    for path in entries:
+        material = json.loads(path.read_text())["material"]
+        assert "/home/user/AutonomousCodeFactory" not in json.dumps(material), path
+        assert path.stem == _key(material), path
+
+
+def test_replay_key_ignores_pytest_timings_and_dict_diff_order():
+    from acf.llm import _key, _portable
+
+    def failure(items, secs):
+        return {"prompt": "E     Differing items:\n" + "".join(f"E     {{'{i}': 1}} != {{'{i}': 2}}\n" for i in items)
+                + f"E     Use -v to get more diff\n2 failed in {secs}s"}
+
+    root = Path("/x")
+    assert _key(_portable(failure("ab", "0.04"), root)) == _key(_portable(failure("ba", "0.31"), root))

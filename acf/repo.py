@@ -89,6 +89,7 @@ def test_env(repo: Path) -> dict:
     env = dict(os.environ)
     env["PYTHONPATH"] = str(repo / "src")
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONHASHSEED"] = "0"  # stable pytest output, so retry prompts are reproducible
     env.pop("PYTEST_ADDOPTS", None)
     return env
 
